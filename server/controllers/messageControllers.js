@@ -18,7 +18,7 @@ export const sendMessage = async (req, res) => {
       },
     });
     await Chat.findByIdAndUpdate(chatId, {
-      latestMessage: msg,
+      latestMessage: msg._id,
     });
     res.status(200).send(msg);
   } catch (error) {
@@ -44,5 +44,60 @@ export const getMessages = async (req, res) => {
   } catch (error) {
     res.sendStatus(500).json({ error: error });
     console.log(error);
+  }
+};
+// add or update reaction
+export const reactToMessage = async (req, res) => {
+  try {
+    const { messageId, emoji } = req.body;
+    const userId = req.user._id;
+
+    const message = await Message.findById(messageId);
+
+    if (!message) {
+      return res.status(404).json({ msg: "Message not found" });
+    }
+
+    // 🔍 check if user already reacted
+    const existingReaction = message.reactions.find(
+      (r) => r.user.toString() === userId.toString()
+    );
+
+    if (existingReaction) {
+      // ✅ toggle remove if same emoji
+      if (existingReaction.emoji === emoji) {
+        message.reactions = message.reactions.filter(
+          (r) => r.user.toString() !== userId.toString()
+        );
+      } else {
+        // 🔁 update emoji
+        existingReaction.emoji = emoji;
+      }
+    } else {
+      // ➕ add new reaction
+      message.reactions.push({
+        user: userId,
+        emoji,
+      });
+    }
+
+    await message.save();
+
+    // 🔥 populate (important for frontend)
+    const updatedMessage = await Message.findById(messageId)
+      .populate("sender", "name profilePic email")
+      .populate({
+        path: "chatId",
+        populate: {
+          path: "users",
+          select: "name email profilePic",
+        },
+      });
+
+    res.status(200).json(updatedMessage);
+
+  } catch (error) {
+    console.error("Reaction Error:", error);
+    res.status(500).json({ msg: "Server error" });
   }
 };

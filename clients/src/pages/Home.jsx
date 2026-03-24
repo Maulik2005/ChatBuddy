@@ -21,6 +21,8 @@ import { Effect } from "react-notification-badge"
 // import NotificationBadge from 'react-notification-badge/lib/components/NotificationBadge';
 import NotificationBadge from 'react-notification-badge';
 import Search from '../components/group/Search'
+import axios from "axios";
+import FloatingChatBot from "../components/FloatingChatBot.jsx";
 function Home() {
   const dispatch = useDispatch()
   const { showProfile, showNotifications } = useSelector((state) => state.profile)
@@ -52,7 +54,7 @@ function Home() {
       const data = await validUser()
 
       const user = {
-        id: data?.user?._id,
+        _id: data?.user?._id,
         email: data?.user?.email,
         profilePic: data?.user?.profilePic,
         bio: data?.user?.bio,
@@ -62,9 +64,36 @@ function Home() {
     }
     isValid()
 
-  }, [dispatch, activeUser])
+  }, [dispatch])
 
+const handleImageChange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
 
+  const formData = new FormData();
+  formData.append("profile", file);
+formData.append("userId", activeUser._id);  
+  try {
+    const { data } = await axios.post(
+      "http://localhost:8000/upload-profile",
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data"
+        }
+      }
+    );
+
+    // update redux
+    dispatch(setActiveUser({
+      ...activeUser,
+      profilePic: data.user.profilePic
+    }));
+
+  } catch (err) {
+    console.log(err);
+  }
+};
   return (
     <>
 
@@ -77,7 +106,7 @@ function Home() {
 
                 <div className='h-[61px] px-4'>
                   <div className='flex'>
-                    <a className='flex items-center relative  -top-4 block h-[90px]' href='/'>
+                    <a className='flex items-center relative  -top-4  h-[90px]' href='/'>
 
                       <h3 className='text-[20px] text-[#1f2228] font-body font-extrabold tracking-wider'>Messages</h3>
                     </a>
@@ -116,10 +145,32 @@ function Home() {
                         })
                       }
                     </div>
-                    <button onClick={() => dispatch(setShowProfile(true))} className='flex items-center gap-x-1 relative'>
-                      <img className='w-[28px] h-[28px] rounded-[25px]' src={activeUser?.profilePic} alt="" />
-                      <IoIosArrowDown style={{ color: "#616c76", height: "14px", width: "14px" }} />
-                    </button>
+                   <div className="relative flex items-center gap-x-1">
+  
+  {/* Profile Image */}
+  <img
+    className='w-[35px] h-[35px] rounded-full object-cover'
+    src={activeUser?.profilePic || "/default.png"}
+    alt=""
+  />
+
+  {/* Edit Icon */}
+  <label className="absolute bottom-0 right-5 bg-black text-white p-[2px] rounded-full cursor-pointer text-[10px]">
+    ✏️
+    <input
+      type="file"
+      accept="image/*"
+      hidden
+      onChange={handleImageChange}
+    />
+  </label>
+
+  {/* Dropdown */}
+  <button onClick={() => dispatch(setShowProfile(true))}>
+    <IoIosArrowDown style={{ color: "#616c76", height: "14px", width: "14px" }} />
+  </button>
+
+</div>
                   </div>
                 </div>
 
@@ -159,7 +210,7 @@ function Home() {
 
         </div>
       </div >
-
+<FloatingChatBot />
     </>
   )
 }

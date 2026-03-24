@@ -1,7 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 
 const initialState = {
-  id: '',
+  _id: '',
   email: '',
   profilePic: '',
   bio: '',
@@ -13,7 +13,7 @@ const activeUserSlice = createSlice({
   initialState,
   reducers: {
     setActiveUser: (state, { payload }) => {
-      state.id = payload.id;
+state._id = payload._id || payload.id;
       state.email = payload.email;
       state.profilePic = payload.profilePic;
       state.bio = payload.bio;

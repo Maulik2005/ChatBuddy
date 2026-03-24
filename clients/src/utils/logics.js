@@ -59,19 +59,19 @@ export const isSameUser = (messages, m, i) => {
   return i > 0 && messages[i - 1].sender._id === m.sender._id;
 };
 export const getSender = (activeUser, users) => {
-  return activeUser.id === users[0]._id ? users[1].name : users[0].name;
+  return activeUser._id === users[0]._id ? users[1].name : users[0].name;
 };
 export const getChatName = (activeChat, activeUser) => {
   return activeChat?.isGroup
     ? activeChat?.chatName
-    : activeChat?.users[0]?._id === activeUser.id
+    : activeChat?.users[0]?._id === activeUser._id
     ? activeChat?.users[1]?.name
     : activeChat?.users[0]?.name;
 };
 export const getChatPhoto = (activeChat, activeUser) => {
   return activeChat?.isGroup
     ? activeChat.photo
-    : activeChat?.users[0]?._id === activeUser?.id
+    : activeChat?.users[0]?._id === activeUser?._id
     ? activeChat?.users[1]?.profilePic
     : activeChat?.users[0]?.profilePic;
 };

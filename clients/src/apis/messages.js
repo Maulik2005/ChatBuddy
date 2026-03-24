@@ -23,3 +23,13 @@ export const fetchMessages = async (id) => {
     console.log('error in fetch Message API ' + error);
   }
 };
+export const reactToMessage = async (data, token) => {
+  return await fetch("/api/message/react", {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  });
+};

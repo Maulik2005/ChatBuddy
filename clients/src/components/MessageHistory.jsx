@@ -1,57 +1,150 @@
-import React from 'react'
-import { useSelector } from 'react-redux'
-import ScrollableFeed from "react-scrollable-feed"
-import { isSameSender, isSameSenderMargin, isSameUser, isLastMessage } from '../utils/logics'
+import React, { useState } from 'react';
+import ScrollableFeed from "react-scrollable-feed";
+import { isSameSender, isSameSenderMargin, isSameUser, isLastMessage } from '../utils/logics';
 import { Tooltip } from "@chakra-ui/tooltip";
 import { Avatar } from "@chakra-ui/avatar";
-import "../pages/home.css"
-function MessageHistory({ messages }) {
-  const activeUser = useSelector((state) => state.activeUser)
+import "../pages/home.css";
+
+function MessageHistory({ messages, setMessages, socket, activeUser }) {
+  const [hoveredMsg, setHoveredMsg] = useState(null);
+
+  const handleReaction = (messageId, emoji) => {
+    const userId = activeUser._id;
+    
+    // 🔥 OPTIMISTIC UPDATE
+    setMessages(prev => prev.map(msg => {
+      if (msg._id !== messageId) return msg;
+
+      const existingReaction = msg.reactions?.find(r => r.user === userId);
+      
+      let newReactions;
+      if (existingReaction) {
+        if (existingReaction.emoji === emoji) {
+          // Toggle off: remove if clicking the same emoji
+          newReactions = msg.reactions.filter(r => r.user !== userId);
+        } else {
+          // Update: change to new emoji
+          newReactions = msg.reactions.map(r => 
+            r.user === userId ? { ...r, emoji } : r
+          );
+        }
+      } else {
+        // Add new reaction
+        newReactions = [...(msg.reactions || []), { user: userId, emoji }];
+      }
+
+      return { ...msg, reactions: newReactions };
+    }));
+
+    // Send to backend
+    socket.emit("react message", {
+      messageId,
+      emoji,
+      userId: userId,
+    });
+  };
 
   return (
-    <>
-      <ScrollableFeed className='scrollbar-hide'>
-        {messages &&
-          messages.map((m, i) => (
+    <ScrollableFeed className='scrollbar-hide'>
+      {messages?.map((m, i) => {
+        // Group reactions for display (e.g., ❤️ 2, 👍 1)
+        const grouped = {};
+        m.reactions?.forEach((r) => {
+          grouped[r.emoji] = (grouped[r.emoji] || 0) + 1;
+        });
 
-            <div className='flex items-center gap-x-[6px]' key={m._id} >
-              {(isSameSender(messages, m, i, activeUser.id) ||
-                isLastMessage(messages, i, activeUser.id)) && (
-                  <Tooltip label={m.sender?.name} placement="bottom-start" hasArrow>
-                    <Avatar
-                      style={{ width: "32px", height: "32px" }}
-                      mt="43px"
-                      mr={1}
+        const isOwn = m.sender._id === activeUser._id;
 
-                      cursor="pointer"
-                      name={m.sender?.name}
-                      src={m.sender?.profilePic}
-                      borderRadius="25px"
-                    />
-                  </Tooltip>
+        return (
+          <div
+            key={m._id}
+            className={`flex items-start gap-x-[6px] mb-1 ${isOwn ? 'flex-row-reverse' : ''}`}
+            style={{ marginTop: isSameUser(messages, m, i, activeUser._id) ? 12 : 0 }}
+            onMouseEnter={() => setHoveredMsg(m._id)}
+            onMouseLeave={() => setHoveredMsg(null)}
+          >
+            {/* AVATAR LOGIC */}
+            {(isSameSender(messages, m, i, activeUser._id) ||
+              isLastMessage(messages, i, activeUser._id)) && (
+                <Tooltip label={m.sender?.name} placement="bottom-start" hasArrow>
+                  <Avatar
+                    style={{ width: "32px", height: "32px" }}
+                    mr={1}
+                    cursor="pointer"
+                    name={m.sender?.name}
+                    src={m.sender?.profilePic}
+                    borderRadius="25px"
+                  />
+                </Tooltip>
+              )}
 
-                )}
-              <span className='tracking-wider text-[15px]  font-medium'
+            <div className={`relative flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}>
+              
+              {/* 💬 MESSAGE BUBBLE */}
+              <span
+                className='tracking-wider text-[15px] font-medium shadow-sm transition-all'
                 style={{
-                  backgroundColor: `${m.sender._id === activeUser.id ? "#268d61" : "#f0f0f0"
-                    }`,
-                  marginLeft: isSameSenderMargin(messages, m, i, activeUser.id),
-                  marginTop: isSameUser(messages, m, i, activeUser.id) ? 3 : 10,
-                  borderRadius: `${m.sender._id === activeUser.id ? "10px 10px 0px 10px" : "10px 10px 10px 0"}`,
-                  padding: "10px 18px",
-                  maxWidth: "460px",
-                  color: `${m.sender._id === activeUser.id ? "#ffff" : "#848587"}`
+                  backgroundColor: isOwn ? "#268d61" : "#f0f0f0",
+                  marginLeft: isSameSenderMargin(messages, m, i, activeUser._id),
+                  marginTop: isSameUser(messages, m, i, activeUser._id) ? 3 : 10,
+                  borderRadius: isOwn ? "15px 15px 0px 15px" : "15px 15px 15px 0",
+                  padding: "8px 16px",
+                  maxWidth: "400px",
+                  color: isOwn ? "#fff" : "#333"
                 }}
               >
                 {m.message}
               </span>
-            </div>
-          ))
-        }
 
-      </ScrollableFeed >
-    </>
-  )
+              {/* 🔥 REACTION BADGES */}
+              {m.reactions?.length > 0 && (
+                <div className="flex gap-1 mt-1 flex-wrap">
+                  {Object.entries(grouped).map(([emoji, count]) => {
+                    // Check if current user reacted with this specific emoji
+                    const userReacted = m.reactions.some(
+                        r => r.user === activeUser._id && r.emoji === emoji
+                    );
+
+                    return (
+                      <span
+                        key={emoji}
+                        onClick={() => handleReaction(m._id, emoji)}
+                        className={`px-2 py-[1px] rounded-full text-xs cursor-pointer select-none border transition-colors
+                          ${userReacted 
+                            ? 'bg-blue-100 border-blue-300 text-blue-700' 
+                            : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-100'
+                          }`}
+                      >
+                        {emoji} {count > 1 ? count : ''}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* 🔥 HOVER REACTION PICKER */}
+              {hoveredMsg === m._id && (
+                <div 
+                  className={`absolute -top-10 z-10 flex gap-2 bg-white px-3 py-1 rounded-full shadow-xl border border-gray-100 animate-in fade-in slide-in-from-bottom-1 duration-200
+                  ${isOwn ? 'right-0' : 'left-0'}`}
+                >
+                  {["👍", "❤️", "😂", "😮", "😢"].map((emoji) => (
+                    <span 
+                      key={emoji}
+                      className="hover:scale-135 transition-transform cursor-pointer text-lg"
+                      onClick={() => handleReaction(m._id, emoji)}
+                    >
+                      {emoji}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </ScrollableFeed>
+  );
 }
 
-export default MessageHistory
+export default MessageHistory;

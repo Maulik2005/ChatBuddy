@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+
 const messageSchema = mongoose.Schema(
   {
     sender: {
@@ -13,10 +14,24 @@ const messageSchema = mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Chat",
     },
+
+    // ✅ ADD THIS
+    reactions: [
+      {
+        user: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+        },
+        emoji: {
+          type: String,
+        },
+      },
+    ],
   },
   {
     timestamps: true,
   }
 );
+
 const messageModel = mongoose.model("Message", messageSchema);
 export default messageModel;

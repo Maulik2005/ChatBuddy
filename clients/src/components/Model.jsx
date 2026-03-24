@@ -70,7 +70,7 @@ function Model(props) {
     return
   }
   const leaveGroup = async () => {
-    const res = await removeUser({ chatId: activeChat._id, userId: activeUser.id })
+    const res = await removeUser({ chatId: activeChat._id, userId: activeUser._id })
     if (res._id) {
       dispatch(fetchChats())
       setOpen(false)
@@ -114,14 +114,15 @@ function Model(props) {
                 <h6 className='text-[14px] text-[#111b21] tracking-wide font-semibold'>Members</h6>
                 <div className='flex flex-wrap gap-y-2'>
                   {
-                    members.length > 0 && members?.map((e) => {
+members.length > 0 && members?.map((e) => {
                       return (
-                        <button button className='flex items-center gap-x-1 bg-green-100 text-green-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded dark:bg-gray-700 dark:text-green-400 border border-green-400' >
-                          <span className='text-[10px]'>{e._id === activeUser.id ? "You" : e.name}</span>
+                        <button key={e._id} className='flex items-center gap-x-1 bg-green-100 text-green-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded dark:bg-gray-700 dark:text-green-400 border border-green-400' >
+                          <span className='text-[10px]'>{e._id === activeUser._id ? "You" : e.name}</span>
                           <RxCross2 onClick={() => deleteSelected(e)} />
                         </button>
                       )
                     })
+
                   }
                 </div>
                 <div>
@@ -152,10 +153,10 @@ function Model(props) {
                 <img className='w-[70px] h-[70px] rounded-[35px] shadow-lg' src={getChatPhoto(activeChat, activeUser)} alt="" />
                 <h2 className='text-[17px] tracking-wider font-semibold text-[#313439]'>{getChatName(activeChat, activeUser)}</h2>
 
-                <h3 className='text-[14px] font-semibold text-[#268d61]'>{!activeChat?.isGroup && activeChat?.users[0]?._id === activeUser.id ? activeChat?.users[1]?.email : activeChat?.users[0]?.email}</h3>
+                <h3 className='text-[14px] font-semibold text-[#268d61]'>{!activeChat?.isGroup && activeChat?.users[0]?._id === activeUser._id ? activeChat?.users[1]?.email : activeChat?.users[0]?.email}</h3>
                 <div className='flex flex-col items-start'>
 
-                  <h5 className='text-[13px]'>{!activeChat?.isGroup && activeChat?.users[0]?._id === activeUser.id ? activeChat?.users[1]?.bio : activeChat?.users[0]?.bio}</h5>
+                  <h5 className='text-[13px]'>{!activeChat?.isGroup && activeChat?.users[0]?._id === activeUser._id ? activeChat?.users[1]?.bio : activeChat?.users[0]?.bio}</h5>
                 </div>
               </div>
 

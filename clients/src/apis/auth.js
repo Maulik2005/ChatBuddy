@@ -8,9 +8,11 @@ const API = (token) =>
 let url = process.env.REACT_APP_SERVER_URL;
 export const loginUser = async (body) => {
   try {
-    return await axios.post(`${url}/auth/login`, body);
+    const response = await axios.post(`${url}/auth/login`, body);
+    return response;
   } catch (error) {
-    console.log('error in loginuser api');
+    console.log('error in loginuser api', error);
+    return { data: null }; // Prevent destructure error
   }
 };
 export const googleAuth = async (body) => {
@@ -66,4 +68,9 @@ export const checkValid = async () => {
   } else {
     window.location.href = '/chats';
   }
+};
+export const uploadProfile = async (formData) => {
+  const token = localStorage.getItem('userToken');
+
+  return await API(token).post('/upload-profile', formData);
 };

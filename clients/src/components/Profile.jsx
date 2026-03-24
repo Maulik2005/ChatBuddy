@@ -7,6 +7,8 @@ import InputEdit from './profile/InputEdit'
 import { updateUser } from '../apis/auth'
 import { toast } from 'react-toastify'
 import { setUserNameAndBio } from '../redux/activeUserSlice'
+import axios from "axios";
+import { setActiveUser } from '../redux/activeUserSlice';
 function Profile(props) {
   const dispatch = useDispatch()
   const { showProfile } = useSelector((state) => state.profile)
@@ -27,10 +29,33 @@ function Profile(props) {
 
     dispatch(setUserNameAndBio(formData))
     toast.success("Updated!")
-    await updateUser(activeUser.id, formData)
+    await updateUser(activeUser._id, formData)
 
   }
+const handleImageChange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
 
+  const formData = new FormData();
+  formData.append("profile", file);
+formData.append("userId", activeUser._id);  
+
+  try {
+    const { data } = await axios.post(
+      "http://localhost:8000/upload-profile",
+      formData
+    );
+
+    // update UI
+    dispatch(setActiveUser({
+      ...activeUser,
+      profilePic: data.user.profilePic
+    }));
+
+  } catch (err) {
+    console.log(err);
+  }
+};
   return (
 
     <div style={{ transition: showProfile ? "0.3s ease-in-out" : "" }} className={props.className}>
@@ -43,7 +68,27 @@ function Profile(props) {
         </div>
         <div className=' pt-5'>
           <div className='flex items-center flex-col'>
-            <img className='w-[150px] h-[150px] rounded-[100%] -ml-5' src={activeUser?.profilePic} alt="" />
+           <div className="relative w-[120px] h-[120px] mx-auto group">
+
+  {/* Profile Image */}
+  <img
+    src={activeUser?.profilePic || "/default.png"}
+    className="w-full h-full rounded-full object-cover"
+    alt=""
+  />
+
+  {/* Edit Icon */}
+  <label className="absolute bottom-2 right-2 bg-black text-white p-2 rounded-full cursor-pointer opacity-0 group-hover:opacity-100">
+    ✏️
+    <input
+      type="file"
+      hidden
+      accept="image/*"
+      onChange={handleImageChange}
+    />
+  </label>
+
+</div>
           </div>
           <InputEdit type="name" handleChange={handleChange} input={formData.name} handleSubmit={submit} />
 
