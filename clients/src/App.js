@@ -11,10 +11,10 @@ function App() {
       <Router>
         <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}>
           <Routes>
-            <Route exact path="/login" element={<Login />} />
-            <Route exact path="/register" element={<Regsiter />} />
-            <Route exact path="/chats" element={<Home />} />
-            <Route exact path="/" element={<Start />} />
+            <Route path="/login" element={<Login />} />
+            <Route  path="/register" element={<Regsiter />} />
+            <Route  path="/chats" element={<Home />} />
+            <Route  path="/" element={<Start />} />
           </Routes>
         </GoogleOAuthProvider>
       </Router>
