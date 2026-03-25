@@ -81,19 +81,49 @@ function MessageHistory({ messages, setMessages, socket, activeUser }) {
             <div className={`relative flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}>
               
               {/* 💬 MESSAGE BUBBLE */}
-              <span
-                className='tracking-wider text-[15px] font-medium shadow-sm transition-all'
-                style={{
-                  backgroundColor: isOwn ? "#268d61" : "#f0f0f0",
-                  marginLeft: isSameSenderMargin(messages, m, i, activeUser._id),
-                  marginTop: isSameUser(messages, m, i, activeUser._id) ? 3 : 10,
-                  borderRadius: isOwn ? "15px 15px 0px 15px" : "15px 15px 15px 0",
-                  padding: "8px 16px",
-                  maxWidth: "400px",
-                  color: isOwn ? "#fff" : "#333"
-                }}
-              >
-                {m.message}
+             <span
+  className='tracking-wider text-[15px] font-medium shadow-sm transition-all'
+  style={{
+    backgroundColor: m.fileUrl
+      ? "transparent"
+      : (isOwn ? "#268d61" : "#f0f0f0"),
+
+    marginLeft: isSameSenderMargin(messages, m, i, activeUser._id),
+    marginTop: isSameUser(messages, m, i, activeUser._id) ? 3 : 10,
+
+    borderRadius: isOwn ? "15px 15px 0px 15px" : "15px 15px 15px 0",
+
+    padding: m.fileUrl ? "0px" : "8px 16px",
+
+    maxWidth: "400px",
+    color: m.fileUrl ? "#000" : (isOwn ? "#fff" : "#333")
+  }}
+>
+                {m.fileUrl ? (
+  m.fileType?.startsWith("image") ? (
+    <img
+      src={m.fileUrl}
+      alt="file"
+      style={{
+        width: "180px",
+        borderRadius: "10px",
+        cursor: "pointer",
+      }}
+      onClick={() => window.open(m.fileUrl)}
+    />
+  ) : (
+    <a
+      href={m.fileUrl}
+      target="_blank"
+      rel="noreferrer"
+      className="text-blue-500 underline"
+    >
+      📄 Download File
+    </a>
+  )
+) : (
+  m.message
+)}
               </span>
 
               {/* 🔥 REACTION BADGES */}
